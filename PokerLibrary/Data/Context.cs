@@ -3,6 +3,8 @@ namespace PokerLibrary.Data
 {
     public class Context: DbContext
     {
+        public object pokerTable;
+
         public DbSet<Player> player { get; set; }
         public DbSet<PokerHand> pokerHand { get; set; }
         public DbSet<Table> table { get; set; }

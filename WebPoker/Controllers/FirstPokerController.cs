@@ -23,7 +23,7 @@ namespace WebPoker.Controllers
         [HttpGet("list")]
         public async Task<IActionResult> GetPlayers()
         {
-            var players = await PokerLibrary.Data.DbManager.GetAllPlayer();
+            var players = await DbManager.GetAllPlayer();
             var result = players.Select(player => new
             {
                 Id = player.id,
@@ -37,7 +37,7 @@ namespace WebPoker.Controllers
         public async Task<IActionResult> SearchPlayerById(int id)
         {
 
-            var (player, error) = await PokerLibrary.Data.DbManager.SearchPlayerById(id);
+            var (player, error) = await DbManager.SearchPlayerById(id);
             if (player is null)
                 return NotFound(error);
 
@@ -75,7 +75,7 @@ namespace WebPoker.Controllers
         [HttpDelete("list/{id:int}")]
         public async Task<IActionResult> DeletePlayer(int id)
         {
-            if (await PokerLibrary.Data.DbManager.RemovePlayerFromDb(id))
+            if (await DbManager.RemovePlayerFromDb(id))
                 return NoContent();
 
             return NotFound();
@@ -128,6 +128,8 @@ namespace WebPoker.Controllers
 
             return NoContent();
         }
+
+
 
 
     }
