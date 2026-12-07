@@ -1,4 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using WebPoker.Models;
 using WebPoker.PatchRequests;
@@ -41,6 +44,7 @@ namespace WebPoker.Controllers
             return Ok(players);
         }
 
+        [AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> SignUp([FromBody] Request request)
         {
@@ -48,8 +52,7 @@ namespace WebPoker.Controllers
                 string.IsNullOrWhiteSpace(request.Password))
                     return BadRequest("Invalid Nickname or Password");
             
-            var players = await _reader.GetAllAsync();
-            if(players.Any(p => p.Nickname.Equals(request.Nickname.Trim(), StringComparison.Ordinal)))
+            if (await _founder.FindByNicknameAsync(request.Nickname.Trim()) is not null)
                 return BadRequest("Nickname already exists.");
 
             var player = new Player
@@ -67,9 +70,12 @@ namespace WebPoker.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeletePlayer(int id)
         {
+            if (id != CurrentPlayerId) return Forbid();
+
             if (!await _deleter.DeleteAsync(id))
                 return NotFound();
 
+            await HttpContext.SignOutAsync();
             return NoContent();
         }
 
@@ -78,6 +84,8 @@ namespace WebPoker.Controllers
             [FromRoute] int id,
             [FromBody] NicknamePatch request)
         {
+            if (id != CurrentPlayerId) return Forbid();
+
             if (string.IsNullOrWhiteSpace(request.NewNickname))
                 return BadRequest("Enter a nickname.");
 
@@ -85,8 +93,8 @@ namespace WebPoker.Controllers
             if (player is null)
                 return NotFound();
 
-            var players = await _reader.GetAllAsync();
-            if(players.Any(p => p.Nickname.Equals(request.NewNickname.Trim(), StringComparison.Ordinal)))
+            var existing = await _founder.FindByNicknameAsync(request.NewNickname.Trim());
+            if (existing is not null && existing.Id != id)
                 return BadRequest("Nickname already exists.");
 
             player.Nickname = request.NewNickname.Trim();
@@ -101,6 +109,8 @@ namespace WebPoker.Controllers
             [FromRoute] int id,
             [FromBody] PasswordPatch request)
         {
+            if (id != CurrentPlayerId) return Forbid();
+
             if (string.IsNullOrWhiteSpace(request.CurrentPassword) ||
                 string.IsNullOrWhiteSpace(request.NewPassword))
                 return BadRequest("Enter both the current and new passwords.");
@@ -123,26 +133,51 @@ namespace WebPoker.Controllers
             return NoContent();
         }
 
-        [AllowAnonymous]
-        public async Task<IActionResult> LogIn([FromBody] LogInRecord request)
+        private int? CurrentPlayerId => int.TryParse(
+            User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+
+        [HttpGet("me")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Me()
         {
-            var player = await _founder.FindByNicknameAsync(request.Nickname);
-            var hasher = new PasswordHasher<Player>();
-            var storedHash = player.Password;
-
-            if(player is null)
-                return NotFound("Player does not exist, create an account first.");
-
-            if(string.IsNullOrEmpty(storedHash) ||
-                hasher.VerifyHashedPassword(player, storedHash, request.Password)
-                    == PasswordVerificationResult.Failed)
-                return BadRequest("Invalid password");
-            
-            if(player.AccountStatus == AccountStatus.Blocked)
-                return StatusCode(StatusCodes.Status403Forbidden, "Your account is blocked. Please contact support.");
-
-            return Ok(new { player.Id, player.Nickname, player.Balance });
+            if (CurrentPlayerId is not int id) return Unauthorized();
+            var player = await _updater.FindForUpdateAsync(id);
+            if (player is null || player.AccountStatus == AccountStatus.Blocked)
+            {
+                await HttpContext.SignOutAsync();
+                return Unauthorized();
+            }
+            return Ok(new PlayerResponse(player.Id, player.Nickname, player.Balance));
         }
 
+        [HttpPost("logout")]
+        public async Task<IActionResult> LogOut()
+        {
+            await HttpContext.SignOutAsync();
+            return NoContent();
+        }
+
+        [AllowAnonymous]
+        [HttpPost("login")]
+        public async Task<IActionResult> LogIn([FromBody] LogInRecord request)
+        {
+            var player = await _founder.FindByNicknameAsync(request.Nickname.Trim());
+            if (player is null || string.IsNullOrEmpty(player.Password))
+                return Unauthorized("Invalid nickname or password.");
+
+            var hasher = new PasswordHasher<Player>();
+            if (hasher.VerifyHashedPassword(player, player.Password, request.Password)
+                == PasswordVerificationResult.Failed)
+                return Unauthorized("Invalid nickname or password.");
+
+            if (player.AccountStatus == AccountStatus.Blocked)
+                return StatusCode(StatusCodes.Status403Forbidden, "Your account is blocked. Please contact support.");
+
+            var identity = new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, player.Id.ToString())],
+                CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
+            return Ok(new PlayerResponse(player.Id, player.Nickname, player.Balance));
+        }
     }
 }
