@@ -147,7 +147,14 @@ namespace WebPoker.Controllers
                 await HttpContext.SignOutAsync();
                 return Unauthorized();
             }
-            return Ok(new PlayerResponse(player.Id, player.Nickname, player.Balance));
+            return Ok(new
+            {
+                player.Id, player.Nickname, player.Balance,
+                Points = player.Points.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Rating = player.Raiting,
+                player.Wins,
+                AccountStatus = player.AccountStatus.ToString()
+            });
         }
 
         [HttpPost("logout")]

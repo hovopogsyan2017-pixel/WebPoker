@@ -9,8 +9,8 @@ const registerLink = document.querySelector("#register-link");
 let login = new URLSearchParams(location.search).get("mode") === "login";
 
 function showMode() {
-    title.textContent = login ? "Вход" : "Регистрация";
-    submit.textContent = login ? "Войти" : "Создать аккаунт";
+    title.textContent = login ? "Sign in" : "Sign up";
+    submit.textContent = login ? "Sign in" : "Create account";
     form.elements.password.autocomplete = login ? "current-password" : "new-password";
     (login ? registerLink : loginLink).removeAttribute("aria-current");
     (login ? loginLink : registerLink).setAttribute("aria-current", "page");
@@ -35,7 +35,7 @@ form.addEventListener("submit", async event => {
             showMode();
             form.elements.password.value = "";
             form.elements.password.focus();
-            message.textContent = "Аккаунт создан. Введите пароль для входа.";
+            message.textContent = "Account created. Enter your password to sign in.";
         }
     } catch (error) {
         message.textContent = error.message;

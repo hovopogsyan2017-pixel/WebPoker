@@ -8,7 +8,14 @@ let player;
 function showPlayer(profile) {
     player = profile;
     document.querySelector("#player-name").textContent = profile.nickname;
-    document.querySelector("#balance").textContent = profile.balance.toLocaleString("ru-RU");
+    document.querySelector("#balance").textContent = profile.balance.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.querySelector("#player-id").textContent = profile.id;
+    document.querySelector("#points").textContent = BigInt(profile.points).toLocaleString("en-US");
+    document.querySelector("#rating").textContent = profile.rating;
+    document.querySelector("#wins").textContent = profile.wins;
+    const status = document.querySelector("#account-status");
+    status.dataset.state = profile.accountStatus;
+    status.textContent = ({ Active: "Active", IsRisked: "At risk", Blocked: "Blocked" })[profile.accountStatus] ?? "Unknown status";
 }
 
 window.addEventListener("pagehide", () => {
@@ -54,12 +61,12 @@ function onSubmit(id, action) {
 onSubmit("nickname-form", async fields => {
     await api(`/${player.id}/nickname`, "PATCH", fields);
     showPlayer(await api("/me"));
-    message.textContent = "Никнейм изменён.";
+    message.textContent = "Nickname updated.";
 });
 
 onSubmit("password-form", async fields => {
     await api(`/${player.id}/password`, "PATCH", fields);
-    message.textContent = "Пароль изменён.";
+    message.textContent = "Password updated.";
 });
 
 onSubmit("delete-form", async () => {

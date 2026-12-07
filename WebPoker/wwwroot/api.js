@@ -1,13 +1,3 @@
-const translations = new Map([
-    ["Nickname already exists.", "Этот никнейм уже занят."],
-    ["Invalid nickname or password.", "Неверный никнейм или пароль."],
-    ["Invalid password", "Текущий пароль указан неверно."],
-    ["Enter a nickname.", "Введите никнейм."],
-    ["Enter both the current and new passwords.", "Введите текущий и новый пароли."],
-    ["Invalid Nickname or Password", "Введите никнейм и пароль."],
-    ["Your account is blocked. Please contact support.", "Аккаунт заблокирован."]
-]);
-
 export async function api(path, method = "GET", body) {
     const options = { method, cache: "no-store", credentials: "same-origin" };
     if (body !== undefined) {
@@ -18,11 +8,11 @@ export async function api(path, method = "GET", body) {
     try {
         response = await fetch("/api/player" + path, options);
     } catch {
-        throw new Error("Нет соединения с сервером. Попробуйте ещё раз.");
+        throw new Error("Cannot reach the server. Please try again.");
     }
     if (!response.ok) {
         const detail = await response.text();
-        const error = new Error(translations.get(detail) || `Запрос не выполнен (HTTP ${response.status}).`);
+        const error = new Error((response.headers.get('content-type')?.startsWith('text/plain') && detail.length < 160 && detail) || `Request failed (HTTP ${response.status}).`);
         error.status = response.status;
         throw error;
     }
