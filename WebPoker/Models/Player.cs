@@ -6,5 +6,6 @@ public class Player
     public string? Password { get; set; } = string.Empty;
     public decimal Balance { get; set; } = 1500.00m;
     public List<Card> PlayerCards { get; set; }
-    // future Raise Bet Fold Check Methods
+    public int Points { get; set; }
+    public AccountStatus AccountStatus { get; set; } = AccountStatus.Active;
 }

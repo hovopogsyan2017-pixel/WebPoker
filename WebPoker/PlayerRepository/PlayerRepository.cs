@@ -4,7 +4,7 @@ using WebPoker.Models;
 using WebPoker.Repository;
 using WebPoker.RepositoryInterfaces;
 using Microsoft.EntityFrameworkCore;
-public class PlayerRepository : IRepositoryReader<PlayerResponse>, IPlayerCreator, IPlayerUpdater, IPlayerDeleter
+public class PlayerRepository : IRepositoryReader<PlayerResponse>, IPlayerCreator, IPlayerUpdater, IPlayerDeleter , IPlayerFounder
 {
     private readonly PokerDbContext _context;
 
@@ -27,15 +27,12 @@ public class PlayerRepository : IRepositoryReader<PlayerResponse>, IPlayerCreato
         return new PlayerResponse(player.Id, player.Nickname, player.Balance);
     }
 
-    public async Task<Player?> FindForUpdateAsync(int id)
-    {
-        return await _context.Players.FindAsync(id);
-    }
+    public async Task<Player?> FindForUpdateAsync(int id) 
+        =>await _context.Players.FindAsync(id);
 
     public Task SaveChangesAsync()
-    {
-        return _context.SaveChangesAsync();
-    }
+        => _context.SaveChangesAsync();
+
 
     public async Task<bool> DeleteAsync(int id)
     {
@@ -47,4 +44,7 @@ public class PlayerRepository : IRepositoryReader<PlayerResponse>, IPlayerCreato
         await _context.SaveChangesAsync();
         return true;
     }
+
+    public async Task<Player?> FindByNicknameAsync(string nickname)
+        =>  await _context.Players.FirstOrDefaultAsync(p => p.Nickname == nickname);
 }

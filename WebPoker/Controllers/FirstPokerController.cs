@@ -5,28 +5,33 @@ using WebPoker.PatchRequests;
 using WebPoker.PostRecord;
 using WebPoker.Repository;
 using WebPoker.RepositoryInterfaces;
-
+using WebPoker.LogInRequest;
+using Microsoft.AspNetCore.Authorization;
 namespace WebPoker.Controllers
 {
     [Route("api/player")]
     [ApiController]
+    [Authorize]
     public class FirstPokerController : ControllerBase
     {
         private readonly IRepositoryReader<PlayerResponse> _reader;
         private readonly IPlayerCreator _creator;
         private readonly IPlayerUpdater _updater;
         private readonly IPlayerDeleter _deleter;
+        private readonly IPlayerFounder _founder;
 
         public FirstPokerController(
             IRepositoryReader<PlayerResponse> reader,
             IPlayerCreator creator,
             IPlayerUpdater updater,
+            IPlayerFounder founder,
             IPlayerDeleter deleter)
         {
             _reader = reader;
             _creator = creator;
             _updater = updater;
             _deleter = deleter;
+            _founder = founder;
         }
 
         [HttpGet]
@@ -37,13 +42,15 @@ namespace WebPoker.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreatePlayer([FromBody] Request request)
+        public async Task<IActionResult> SignUp([FromBody] Request request)
         {
             if (string.IsNullOrWhiteSpace(request.Nickname) ||
                 string.IsNullOrWhiteSpace(request.Password))
-            {
-                return BadRequest("Invalid Nickname or Password");
-            }
+                    return BadRequest("Invalid Nickname or Password");
+            
+            var players = await _reader.GetAllAsync();
+            if(players.Any(p => p.Nickname.Equals(request.Nickname.Trim(), StringComparison.Ordinal)))
+                return BadRequest("Nickname already exists.");
 
             var player = new Player
             {
@@ -78,12 +85,17 @@ namespace WebPoker.Controllers
             if (player is null)
                 return NotFound();
 
+            var players = await _reader.GetAllAsync();
+            if(players.Any(p => p.Nickname.Equals(request.NewNickname.Trim(), StringComparison.Ordinal)))
+                return BadRequest("Nickname already exists.");
+
             player.Nickname = request.NewNickname.Trim();
             await _updater.SaveChangesAsync();
 
             return NoContent();
         }
 
+        
         [HttpPatch("{id:int}/password")]
         public async Task<IActionResult> ChangePassword(
             [FromRoute] int id,
@@ -91,9 +103,7 @@ namespace WebPoker.Controllers
         {
             if (string.IsNullOrWhiteSpace(request.CurrentPassword) ||
                 string.IsNullOrWhiteSpace(request.NewPassword))
-            {
                 return BadRequest("Enter both the current and new passwords.");
-            }
 
             var player = await _updater.FindForUpdateAsync(id);
             if (player is null)
@@ -105,14 +115,34 @@ namespace WebPoker.Controllers
             if (string.IsNullOrEmpty(storedHash) ||
                 hasher.VerifyHashedPassword(player, storedHash, request.CurrentPassword)
                     == PasswordVerificationResult.Failed)
-            {
                 return BadRequest("Invalid password");
-            }
 
             player.Password = hasher.HashPassword(player, request.NewPassword);
             await _updater.SaveChangesAsync();
 
             return NoContent();
         }
+
+        [AllowAnonymous]
+        public async Task<IActionResult> LogIn([FromBody] LogInRecord request)
+        {
+            var player = await _founder.FindByNicknameAsync(request.Nickname);
+            var hasher = new PasswordHasher<Player>();
+            var storedHash = player.Password;
+
+            if(player is null)
+                return NotFound("Player does not exist, create an account first.");
+
+            if(string.IsNullOrEmpty(storedHash) ||
+                hasher.VerifyHashedPassword(player, storedHash, request.Password)
+                    == PasswordVerificationResult.Failed)
+                return BadRequest("Invalid password");
+            
+            if(player.AccountStatus == AccountStatus.Blocked)
+                return StatusCode(StatusCodes.Status403Forbidden, "Your account is blocked. Please contact support.");
+
+            return Ok(new { player.Id, player.Nickname, player.Balance });
+        }
+
     }
 }
