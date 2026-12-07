@@ -13,6 +13,7 @@ builder.Services.AddScoped<IRepositoryReader<PlayerResponse>>(services => servic
 builder.Services.AddScoped<IPlayerCreator>(services => services.GetRequiredService<PlayerRepository>());
 builder.Services.AddScoped<IPlayerUpdater>(services => services.GetRequiredService<PlayerRepository>());
 builder.Services.AddScoped<IPlayerDeleter>(services => services.GetRequiredService<PlayerRepository>());
+builder.Services.AddScoped<IPlayerFounder>(services => services.GetRequiredService<PlayerRepository>());
 
 var app = builder.Build();
 
