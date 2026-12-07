@@ -1,25 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WebPoker</title>
     <link rel="stylesheet" href="/CssStyle/poker.css">
+    <script type="module" src="/entry.js"></script>
 </head>
 <body>
-    <main class="site-frame">
-        <header class="masthead">
-            <span class="suit-mark" aria-hidden="true">♠</span>
-        </header>
-
-        <section class="table-panel">
-            <div class="panel-content">
-                <h1 class="panel-title hero-title">WebPoker</h1>
-                <div class="actions">
-                    <a class="action action--primary hero-action" href="/players.html">Players</a>
-                    <a class="action hero-action" href="/login.html">Registration form</a>
-                </div>
-            </div>
+    <header class="brand"><span aria-hidden="true">♠</span> WebPoker</header>
+    <main class="layout">
+        <section class="hero"><div class="hero-copy"><span class="suits" aria-hidden="true">♠ ♥ ♦ ♣</span><h1>WebPoker</h1><p>Создай аккаунт или войди под своим ником.</p></div></section>
+        <section class="panel" aria-labelledby="form-title">
+            <h2 id="form-title">Регистрация</h2>
+            <nav class="modes" aria-label="Доступ к аккаунту">
+                <a href="/" id="register-link" aria-current="page">Регистрация</a>
+                <a href="/?mode=login" id="login-link">Вход</a>
+            </nav>
+            <form id="credentials">
+                <label>Никнейм<input name="nickname" autocomplete="username" required></label>
+                <label>Пароль<input name="password" type="password" autocomplete="new-password" required></label>
+                <button id="submit">Создать аккаунт</button>
+            </form>
+            <p class="status" id="message" role="status"></p>
         </section>
     </main>
 </body>
