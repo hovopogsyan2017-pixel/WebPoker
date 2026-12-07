@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My account · WebPoker</title>
+    <link rel="stylesheet" href="/CssStyle/poker.css">
+    <script type="module" src="/account.js"></script>
+</head>
+<body>
+    <header class="brand"><span aria-hidden="true">♠</span> WebPoker</header>
+    <p id="loading" class="loading" role="status">Checking your session…</p>
+    <main id="account" class="layout" hidden>
+        <section class="hero"><div class="hero-copy"><span class="suits" aria-hidden="true">♠ ♥ ♦ ♣</span>
+            <span id="account-status" class="badge"></span>
+            <h1 id="player-name"></h1>
+            <dl class="stats">
+                <div><dt>Player ID</dt><dd id="player-id"></dd></div>
+                <div><dt>Balance</dt><dd><span id="balance"></span> chips</dd></div>
+                <div><dt>Points</dt><dd id="points"></dd></div>
+                <div><dt>Rating</dt><dd id="rating"></dd></div>
+                <div><dt>Wins</dt><dd id="wins"></dd></div>
+            </dl>
+            <button type="button" disabled aria-describedby="table-note">Join Table</button>
+            <small id="table-note">Table connection coming soon</small>
+        </div></section>
+        <section class="panel" aria-labelledby="settings">
+            <div class="heading"><h2 id="settings">Account settings</h2><button class="quiet" id="logout">Sign out</button></div>
+            <details><summary>Change nickname</summary>
+                <form id="nickname-form"><label>New nickname<input name="newNickname" autocomplete="off" required></label>
+                <button>Save nickname</button></form>
+            </details>
+            <details><summary>Change password</summary>
+                <form id="password-form"><label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+                <label>New password<input name="newPassword" type="password" autocomplete="new-password" required></label>
+                <button>Save password</button></form>
+            </details>
+            <details class="danger"><summary>Delete account</summary>
+                <form id="delete-form"><p>Deleting your account permanently removes your player data.</p>
+                <button>Confirm deletion</button></form>
+            </details>
+            <p class="status" id="message" role="status"></p>
+        </section>
+    </main>
+</body>
+</html>

@@ -2,5 +2,6 @@
 public enum AccountStatus
 {
     Active,
-    Blocked
+    Blocked,
+    IsRisked
 }

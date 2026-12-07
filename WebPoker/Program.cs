@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using WebPoker.DataBaseContext;
 using WebPoker.Models;
 using WebPoker.PlayersRepository;
@@ -6,6 +7,14 @@ using WebPoker.RepositoryInterfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "WebPoker.Session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+    });
+builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<PokerDbContext>();
 builder.Services.AddScoped<PlayerRepository>();
@@ -39,6 +48,7 @@ app.UseDefaultFiles(defaultFiles);
 
 app.UseStaticFiles();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
