@@ -15,7 +15,7 @@ public static class DbManager
         }
     }
 
-    public static async Task<(Player? , string?)> SearchPlayerById(int id)
+    public static async Task<(Player?, string?)> SearchPlayerById(int id)
     {
         using (var db = new Context())
         {
@@ -26,8 +26,8 @@ public static class DbManager
         }
     }
 
-    public static async Task<(bool Success,string? Error)> AddBet(int handId
-        , int playerId, decimal amount, HandStage stage)
+    public static async Task<(bool Success, string? Error)> AddBet(int handId
+        , int playerId, decimal? amount, HandStage? stage)
     {
         try
         {
@@ -42,12 +42,16 @@ public static class DbManager
                 if (await db.player.FindAsync(playerId) == null)
                     throw new ArgumentOutOfRangeException(nameof(playerId), "No Player");
 
+                if (stage is null)
+                    throw new ArgumentOutOfRangeException(nameof(stage), "No Stage");
+                if (amount is null)
+                    throw new ArgumentOutOfRangeException(nameof(amount), "No Money");
                 var bet = new Bet()
                 {
                     HandId = handId,
                     PlayerId = playerId,
-                    Amount = amount,
-                    Stage = stage
+                    Amount = amount.Value,
+                    Stage = (HandStage)stage
                 };
                 await db.bet.AddAsync(bet);
                 await db.SaveChangesAsync();
@@ -60,18 +64,19 @@ public static class DbManager
         }
     }
 
-    public static async Task<decimal> GetCurrentBet(int handId, HandStage stage)
-    {
-        using (Context db = new Context())
-        {
-            return await db.bet
-                    .Where(b => b.HandId == handId && b.Stage == stage)
-                    .GroupBy(b => b.PlayerId)
-                    .Select(g => g.Sum(b => b.Amount))
-                    .OrderByDescending(total => total)
-                    .FirstOrDefaultAsync();
-        }
-    }
+   public static async Task<decimal> GetCurrentBet(int handId, HandStage stage)
+      {
+          using (Context db = new Context())
+          {
+              return await db.bet
+                      .Where(b => b.HandId == handId && b.Stage == stage)
+                      .GroupBy(b => b.PlayerId)
+                      .Select(g => g.Sum(b => b.Amount))
+                      .OrderByDescending(total => total)
+                      .FirstOrDefaultAsync();
+          }
+      }
+
 
     public static async Task<(List<Player>?, string?)> GetPlayerFromDb(int tableId)
     {
@@ -83,9 +88,9 @@ public static class DbManager
                 if (table == null)
                     throw new ArgumentOutOfRangeException(nameof(tableId), "No Table");
 
-               await db.Entry(table)
-              .Collection(nameof(table.player))
-              .LoadAsync();
+                await db.Entry(table)
+               .Collection(nameof(table.player))
+               .LoadAsync();
 
                 List<Player> playerInThisGame = new List<Player>(table.player);
                 return (playerInThisGame, null);
@@ -117,36 +122,33 @@ public static class DbManager
             else
             {
                 player.balance += Math.Abs(money);
-               await db.SaveChangesAsync();
+                await db.SaveChangesAsync();
             }
         }
     }
 
-    public static async Task RemoveMoneyFromBalanceFromDb(int id, decimal money)
+    public static async Task<string?> RemoveMoneyFromBalanceFromDb(int id, decimal money)
     {
-        try
+
+
+        if (money <= 0)
+            return "Money must be greater than 0";
+        using (var db = new Context())
         {
-            if (money <= 0)
-                throw new ArgumentException("Money must be greater than 0");
-            using (var db = new Context())
+            var player = await db.player.FindAsync(id);
+            if (player == null)
+                return "NO Player";
+            if (player.balance < money)
+                return "NO MONEY";
+            else
             {
-                var player = await db.player.FindAsync(id);
-                if (player == null)
-                    throw new ArgumentException("NO Player");
-                if (player.balance < money)
-                    throw new ArgumentException("NO MONEY");
-                else
-                {
-                    player.balance -= Math.Abs(money);
-                    await db.SaveChangesAsync();
-                }
+                player.balance -= Math.Abs(money);
+                await db.SaveChangesAsync();
             }
         }
-        catch (Exception ex)
-        {
-            throw new ArgumentException(ex.Message);
-        }
+        return null;
     }
+
 
     public static async Task<List<Player>> GetAllPlayer()
     {
